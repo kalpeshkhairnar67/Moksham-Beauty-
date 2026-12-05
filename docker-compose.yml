@@ -1,0 +1,27 @@
+services:
+  db:
+    image: postgres:16-alpine
+    restart: always
+    environment:
+      POSTGRES_USER: salon
+      POSTGRES_PASSWORD: ${DB_PASSWORD}
+      POSTGRES_DB: salon
+    volumes: [pgdata:/var/lib/postgresql/data]
+  backend:
+    build: ./backend
+    restart: always
+    depends_on: [db]
+    environment:
+      DATABASE_URL: postgres://salon:${DB_PASSWORD}@db:5432/salon
+      JWT_SECRET: ${JWT_SECRET}
+      ADMIN_USER: ${ADMIN_USER}
+      ADMIN_PASS: ${ADMIN_PASS}
+    volumes: [uploads:/data/uploads]
+  frontend:
+    build: ./frontend
+    restart: always
+    depends_on: [backend]
+    ports: ["80:80"]
+volumes:
+  pgdata:
+  uploads:

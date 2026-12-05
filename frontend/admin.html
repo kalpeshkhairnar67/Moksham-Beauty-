@@ -1,0 +1,45 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Moksham Admin</title>
+<link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@600&family=Jost:wght@400;500&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="style.css"></head><body>
+<header><div class="wrap"><strong>Moksham Admin</strong><a href="index.html">View site</a></div></header>
+<div class="wrap" style="padding-top:30px">
+<div id="login" class="card" style="max-width:380px"><h2>Admin login</h2>
+<form id="lf"><input name="username" placeholder="Username" required><input name="password" type="password" placeholder="Password" required><button class="btn">Log in</button></form><p id="lm"></p></div>
+<div id="app" hidden>
+<div class="tabs"><button class="btn sm" onclick="tab('b')">Bookings</button><button class="btn sm" onclick="tab('s')">Services</button><button class="btn sm" onclick="tab('g')">Gallery</button><button class="btn sm red" onclick="logout()">Log out</button></div>
+<div id="b" class="card"><h2>Bookings</h2><table id="btab"></table></div>
+<div id="s" class="card" hidden><h2>Services</h2><table id="stab"></table>
+<h3 style="margin:20px 0 10px">Add service</h3>
+<form id="sf"><input name="name" placeholder="Name" required><input name="price" type="number" placeholder="Price" required><input name="duration" type="number" placeholder="Minutes" value="30"><input name="description" placeholder="Description"><button class="btn">Add service</button></form></div>
+<div id="g" class="card" hidden><h2>Gallery</h2><div id="gl" class="thumbs"></div>
+<form id="gf"><input type="file" name="photo" accept="image/*" required><button class="btn">Upload photo</button></form></div>
+</div></div>
+<script>
+let T=localStorage.getItem('tok'),SV=[];
+const api=async(m,u,b)=>{const r=await fetch('/api/'+u,{method:m,headers:{'Content-Type':'application/json',Authorization:'Bearer '+T},body:b?JSON.stringify(b):undefined});
+ if(r.status===401){logout();throw 0}return r.json()};
+function logout(){localStorage.removeItem('tok');location.reload()}
+function tab(t){b.hidden=t!=='b';s.hidden=t!=='s';g.hidden=t!=='g'}
+async function load(){login.hidden=true;app.hidden=false;
+ const bk=await api('GET','admin/bookings');
+ btab.innerHTML='<tr><th>Name</th><th>Phone</th><th>Service</th><th>Date</th><th>Time</th><th>Status</th><th></th></tr>'+bk.map(x=>`<tr><td>${x.name}</td><td>${x.phone}</td><td>${x.service||'-'}</td><td>${x.day}</td><td>${x.time}</td><td>${x.status}</td><td><button class="btn sm" onclick="setStatus(${x.id},'confirmed')">Confirm</button> <button class="btn sm red" onclick="rm('bookings',${x.id})">Delete</button></td></tr>`).join('');
+ const gal=await fetch('/api/gallery').then(r=>r.json());
+ gl.innerHTML=gal.map(x=>`<figure><img class="th" src="${x.url}" alt=""><button class="btn sm red" onclick="rm('gallery',${x.id})">Delete</button></figure>`).join('');
+ SV=await fetch('/api/services').then(r=>r.json());
+ stab.innerHTML='<tr><th>Photo</th><th>Name</th><th>Price (&#8377;)</th><th>Min</th><th></th></tr>'+SV.map(x=>`<tr><td><img class="th" src="${x.image||'/images/logo.jpg'}" alt=""><input type="file" accept="image/*" onchange="svImg(${x.id},this)"></td><td>${x.name}</td><td><input type="number" value="${x.price}" onchange="upd(${x.id},'price',this.value)"></td><td>${x.duration}</td><td><button class="btn sm red" onclick="rm('services',${x.id})">Delete</button></td></tr>`).join('');}
+async function setStatus(id,status){await api('PATCH','admin/bookings/'+id,{status});load()}
+async function rm(k,id){if(confirm('Delete this item?')){await api('DELETE','admin/'+k+'/'+id);load()}}
+async function upd(id,k,v){const x={...SV.find(a=>a.id===id)};x[k]=v;await api('PUT','admin/services/'+id,x);load()}
+async function send(u,input){const fd=new FormData();fd.append('photo',input.files[0]);
+ const r=await fetch('/api/'+u,{method:'POST',headers:{Authorization:'Bearer '+T},body:fd});
+ if(!r.ok){alert((await r.json()).error||'Upload failed');return}load()}
+function svImg(id,el){send('admin/services/'+id+'/image',el)}
+gf.onsubmit=e=>{e.preventDefault();send('admin/gallery',gf.photo);gf.reset()};
+lf.onsubmit=async e=>{e.preventDefault();
+ const r=await fetch('/api/login',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(Object.fromEntries(new FormData(lf)))});
+ const d=await r.json();if(!r.ok){lm.textContent=d.error;return}T=d.token;localStorage.setItem('tok',T);load()};
+sf.onsubmit=async e=>{e.preventDefault();await api('POST','admin/services',Object.fromEntries(new FormData(sf)));sf.reset();load()};
+if(T)load().catch(()=>{});
+</script></body></html>

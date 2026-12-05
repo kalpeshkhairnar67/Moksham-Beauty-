@@ -1,0 +1,35 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Moksham Beauty Salon</title>
+<meta name="description" content="Moksham Beauty Salon - hair, facial, bridal makeup, manicure and pedicure. Book online.">
+<link rel="icon" href="images/logo.jpg">
+<link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@600&family=Jost:wght@400;500&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="style.css"></head><body>
+<header><div class="wrap"><img src="images/logo.jpg" alt="Moksham Beauty Salon"><a href="admin.html">Admin</a></div></header>
+<div class="hero"><div class="wrap"><div><h1>Calm hands. Confident looks.</h1>
+<p>Hair, skin, nails and bridal makeup at Moksham. Book your slot online in under a minute.</p>
+<a class="btn" href="#book">Book appointment</a></div>
+<img src="images/hero.jpg" alt="Moksham salon interior with styling chairs"></div></div>
+<section><div class="wrap"><h2>Services</h2><ul class="menu" id="menu"></ul></div></section>
+<section class="gallery"><div class="wrap"><h2>Our work and space</h2><div class="grid" id="grid"></div></div></section>
+<section class="book" id="book"><div class="wrap"><h2>Book an appointment</h2>
+<form id="f">
+<input name="name" placeholder="Your name" required>
+<input name="phone" placeholder="Phone number" type="tel" required>
+<select name="service_id" id="sel" required></select>
+<input name="date" type="date" required>
+<input name="time" type="time" required>
+<button class="btn">Confirm booking</button></form><p id="msg" role="status"></p></div></section>
+<footer>Moksham Beauty Salon &copy; <span id="y"></span></footer>
+<script>
+y.textContent=new Date().getFullYear();
+const esc=t=>String(t||'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+fetch('/api/services').then(r=>r.json()).then(list=>{
+ menu.innerHTML=list.map(s=>`<li><img src="${s.image||'images/logo.jpg'}" alt="${esc(s.name)}" loading="lazy"><div><b>${esc(s.name)}</b><small>${esc(s.description)} (${s.duration} min)</small></div><span class="price">&#8377;${s.price}</span></li>`).join('');
+ sel.innerHTML='<option value="">Choose a service</option>'+list.map(s=>`<option value="${s.id}">${esc(s.name)} - &#8377;${s.price}</option>`).join('');
+});
+fetch('/api/gallery').then(r=>r.json()).then(l=>grid.innerHTML=l.map(g=>`<img src="${g.url}" alt="Moksham salon gallery photo" loading="lazy">`).join(''));
+f.onsubmit=async e=>{e.preventDefault();
+ const r=await fetch('/api/bookings',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(Object.fromEntries(new FormData(f)))});
+ const d=await r.json();msg.textContent=r.ok?'Booked. We will call you to confirm.':d.error;if(r.ok)f.reset();};
+</script></body></html>
