@@ -21,7 +21,7 @@ services:
     build: ./frontend
     restart: always
     depends_on: [backend]
-    ports: ["80:80"]
+    ports: ["8083:80"]
 volumes:
   pgdata:
   uploads:
